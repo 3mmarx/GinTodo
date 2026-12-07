@@ -6,6 +6,7 @@ import (
 	"github.com/3mmarx/GinTodo/internal/config"
 	"github.com/3mmarx/GinTodo/internal/database"
 	"github.com/3mmarx/GinTodo/internal/handlers"
+	"github.com/3mmarx/GinTodo/internal/middlewares"
 	"github.com/gin-gonic/gin"
 )
 
@@ -34,8 +35,9 @@ func main() {
 		auth.POST("/login", handlers.LoginHandler(pool, cfg))
 	}
 
+	todos := r.Group("/todos")
+	todos.Use(middlewares.AuthMiddleware(cfg))
 	{
-		todos := r.Group("/todos")
 		todos.POST("", handlers.CreateTodoHandler(pool))
 		todos.GET("", handlers.GetAllTodosHandler(pool))
 		todos.GET("/:id", handlers.GetTodoByIDHandler(pool))
