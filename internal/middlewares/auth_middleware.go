@@ -1,10 +1,8 @@
 package middlewares
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/3mmarx/GinTodo/internal/config"
 	"github.com/gin-gonic/gin"
@@ -26,13 +24,14 @@ func AuthMiddleware(cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
-		token, err := jwt.Parse(tokenString, func(t *jwt.Token) (any, error) {
-			if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
-				return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
-			}
-
-			return []byte(cfg.JWTSecret), nil
-		})
+		token, err := jwt.Parse(
+			tokenString,
+			func(t *jwt.Token) (any, error) {
+				return []byte(cfg.JWTSecret), nil
+			},
+			// Reject any token not signed with HS256 and let jwt v5 validate exp.
+			jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+		)
 
 		if err != nil || !token.Valid {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
@@ -49,15 +48,6 @@ func AuthMiddleware(cfg *config.Config) gin.HandlerFunc {
 		if !ok {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token payload"})
 			return
-		}
-
-		if exp, ok := claims["exp"].(float64); ok {
-			expirationTime := time.Unix(int64(exp), 0)
-
-			if time.Now().After(expirationTime) {
-				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Token has expired"})
-				return
-			}
 		}
 
 		c.Set("user_id", userID)
