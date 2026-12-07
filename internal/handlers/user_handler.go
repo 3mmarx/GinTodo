@@ -1,8 +1,8 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/3mmarx/GinTodo/internal/config"
@@ -10,6 +10,7 @@ import (
 	"github.com/3mmarx/GinTodo/internal/repository"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -61,7 +62,8 @@ func CreateUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 		createdUser, err := repository.CreateUser(pool, user)
 		if err != nil {
-			if strings.Contains(err.Error(), "duplicate") || strings.Contains(err.Error(), "unique") {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "Email already registered."})
 				return
 			}
