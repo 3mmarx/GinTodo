@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:19
+    container_name: gin-todo-postgres
+    environment:
+      POSTGRES_DB: gintodos
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpassword
+    volumes:
+      - db-data:/var/lib/postgresql
+    ports:
+      - "5432:5432"
+
+volumes:
+  db-data:
