@@ -28,6 +28,12 @@ func main() {
 		})
 	})
 
+	auth := r.Group("/auth")
+	{
+		auth.POST("/register", handlers.CreateUserHandler(pool))
+		auth.POST("/login", handlers.LoginHandler(pool, cfg))
+	}
+
 	{
 		todos := r.Group("/todos")
 		todos.POST("", handlers.CreateTodoHandler(pool))
