@@ -21,17 +21,30 @@ type UpdateTodoInput struct {
 	Completed *bool   `json:"completed"`
 }
 
+// getUserID returns the authenticated user's ID set by AuthMiddleware.
+// It writes a 401 response and returns false when the middleware did not run.
+func getUserID(c *gin.Context) (string, bool) {
+	userID, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Authentication required"})
+		return "", false
+	}
+
+	id, ok := userID.(string)
+	if !ok || id == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Authentication required"})
+		return "", false
+	}
+
+	return id, true
+}
+
 func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userIDInterface, exists := c.Get("user_id")
-		if !exists {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"error": "user_id not found in context",
-			})
+		userID, ok := getUserID(c)
+		if !ok {
 			return
 		}
-
-		userID := userIDInterface.(string)
 
 		var input CreateTodoInput
 		if err := c.ShouldBindJSON(&input); err != nil {
@@ -55,15 +68,10 @@ func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 func GetAllTodosHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userIDInterface, exists := c.Get("user_id")
-		if !exists {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"error": "user_id not found in context",
-			})
+		userID, ok := getUserID(c)
+		if !ok {
 			return
 		}
-
-		userID := userIDInterface.(string)
 
 		todos, err := repository.GetAllTodos(pool, userID)
 		if err != nil {
@@ -79,15 +87,10 @@ func GetAllTodosHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 func GetTodoByIDHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userIDInterface, exists := c.Get("user_id")
-		if !exists {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"error": "user_id not found in context",
-			})
+		userID, ok := getUserID(c)
+		if !ok {
 			return
 		}
-
-		userID := userIDInterface.(string)
 
 		idStr := c.Param("id")
 		id, err := strconv.Atoi(idStr)
@@ -118,15 +121,10 @@ func GetTodoByIDHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userIDInterface, exists := c.Get("user_id")
-		if !exists {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"error": "user_id not found in context",
-			})
+		userID, ok := getUserID(c)
+		if !ok {
 			return
 		}
-
-		userID := userIDInterface.(string)
 
 		idStr := c.Param("id")
 		id, err := strconv.Atoi(idStr)
@@ -191,15 +189,10 @@ func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 func DeleteTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userIDInterface, exists := c.Get("user_id")
-		if !exists {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"error": "user_id not found in context",
-			})
+		userID, ok := getUserID(c)
+		if !ok {
 			return
 		}
-
-		userID := userIDInterface.(string)
 
 		idStr := c.Param("id")
 		id, err := strconv.Atoi(idStr)
