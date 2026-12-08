@@ -115,8 +115,8 @@ The code is organized by feature: everything for a feature lives in one package.
 cmd/api/               Application entrypoint and route wiring
 internal/
   auth/                JWT middleware and auth context helpers
-  user/                User model, repository and handlers (register/login)
-  todo/                Todo model, repository and handlers (CRUD)
+  user/                User model, repository and HTTP API (register/login)
+  todo/                Todo model, repository and HTTP API (CRUD)
   config/              Environment configuration
   database/            PostgreSQL connection pool and query timeout
 migrations/            Versioned up/down SQL migrations

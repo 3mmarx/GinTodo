@@ -34,20 +34,22 @@ func main() {
 		})
 	})
 
+	users := user.NewAPI(pool, cfg)
 	authRoutes := r.Group("/auth")
 	{
-		authRoutes.POST("/register", user.CreateUserHandler(pool))
-		authRoutes.POST("/login", user.LoginHandler(pool, cfg))
+		authRoutes.POST("/register", users.Register)
+		authRoutes.POST("/login", users.Login)
 	}
 
-	todos := r.Group("/todos")
-	todos.Use(auth.AuthMiddleware(cfg))
+	todos := todo.NewAPI(pool)
+	todosRoutes := r.Group("/todos")
+	todosRoutes.Use(auth.AuthMiddleware(cfg))
 	{
-		todos.POST("", todo.CreateTodoHandler(pool))
-		todos.GET("", todo.GetAllTodosHandler(pool))
-		todos.GET("/:id", todo.GetTodoByIDHandler(pool))
-		todos.PUT("/:id", todo.UpdateTodoHandler(pool))
-		todos.DELETE("/:id", todo.DeleteTodoHandler(pool))
+		todosRoutes.POST("", todos.Create)
+		todosRoutes.GET("", todos.List)
+		todosRoutes.GET("/:id", todos.Get)
+		todosRoutes.PUT("/:id", todos.Update)
+		todosRoutes.DELETE("/:id", todos.Delete)
 	}
 
 	r.Run(":" + cfg.Port)
