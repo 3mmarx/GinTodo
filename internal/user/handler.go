@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/3mmarx/GinTodo/internal/config"
+	"github.com/3mmarx/GinTodo/internal/httpx"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -13,43 +14,31 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type RegisterReq struct {
-	Email    string `json:"email" binding:"required"`
+type registerRequest struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required,min=6,max=72"`
+}
+
+type loginRequest struct {
+	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required"`
 }
 
-type LoginReq struct {
-	Email    string `json:"email" binding:"required"`
-	Password string `json:"password" binding:"required"`
-}
-
-type LoginRes struct {
+type loginResponse struct {
 	Token string `json:"token"`
 }
 
 func CreateUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var req RegisterReq
-
-		if err := c.BindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-
-		if len(req.Password) < 6 {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "Password length must be 6 or more characters!",
-			})
+		var req registerRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			httpx.Error(c, http.StatusBadRequest, "Invalid request body")
 			return
 		}
 
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": "Something went wrong.",
-			})
+			httpx.InternalError(c, err)
 			return
 		}
 
@@ -62,35 +51,39 @@ func CreateUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "Email already registered."})
+				httpx.Error(c, http.StatusConflict, "Email already registered")
 				return
 			}
 
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			httpx.InternalError(c, err)
 			return
 		}
 
-		c.JSON(http.StatusCreated, &createdUser)
+		c.JSON(http.StatusCreated, createdUser)
 	}
 }
 
 func LoginHandler(pool *pgxpool.Pool, cfg *config.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var req LoginReq
-		if err := c.BindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		var req loginRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			httpx.Error(c, http.StatusBadRequest, "Invalid request body")
 			return
 		}
 
 		user, err := GetUserByEmail(c.Request.Context(), pool, req.Email)
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
+			if errors.Is(err, ErrUserNotFound) {
+				httpx.Error(c, http.StatusUnauthorized, "Invalid email or password")
+				return
+			}
+
+			httpx.InternalError(c, err)
 			return
 		}
 
-		err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password))
-		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
+		if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); err != nil {
+			httpx.Error(c, http.StatusUnauthorized, "Invalid email or password")
 			return
 		}
 
@@ -104,12 +97,10 @@ func LoginHandler(pool *pgxpool.Pool, cfg *config.Config) gin.HandlerFunc {
 
 		tokenString, err := token.SignedString([]byte(cfg.JWTSecret))
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate jwt token"})
+			httpx.InternalError(c, err)
 			return
 		}
 
-		c.JSON(http.StatusOK, LoginRes{
-			Token: tokenString,
-		})
+		c.JSON(http.StatusOK, loginResponse{Token: tokenString})
 	}
 }

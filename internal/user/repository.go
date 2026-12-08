@@ -2,10 +2,15 @@ package user
 
 import (
 	"context"
+	"errors"
 
 	"github.com/3mmarx/GinTodo/internal/database"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// ErrUserNotFound is returned when no user matches the requested criteria.
+var ErrUserNotFound = errors.New("user not found")
 
 func CreateUser(ctx context.Context, pool *pgxpool.Pool, user *User) (*User, error) {
 	ctx, cancel := context.WithTimeout(ctx, database.QueryTimeout)
@@ -69,6 +74,9 @@ func GetUserByEmail(ctx context.Context, pool *pgxpool.Pool, email string) (*Use
 		&user.UpdatedAt,
 	)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrUserNotFound
+		}
 		return nil, err
 	}
 

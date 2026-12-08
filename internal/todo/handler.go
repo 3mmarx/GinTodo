@@ -6,18 +6,30 @@ import (
 	"strconv"
 
 	"github.com/3mmarx/GinTodo/internal/auth"
+	"github.com/3mmarx/GinTodo/internal/httpx"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type CreateTodoInput struct {
+type createTodoInput struct {
 	Title     string `json:"title" binding:"required"`
 	Completed bool   `json:"completed"`
 }
 
-type UpdateTodoInput struct {
-	Title     *string `json:"title"`
+type updateTodoInput struct {
+	Title     *string `json:"title" binding:"omitempty,min=1"`
 	Completed *bool   `json:"completed"`
+}
+
+// todoID parses the :id path parameter and writes a 400 response on failure.
+func todoID(c *gin.Context) (int, bool) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		httpx.Error(c, http.StatusBadRequest, "Invalid todo ID")
+		return 0, false
+	}
+
+	return id, true
 }
 
 func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
@@ -27,19 +39,15 @@ func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		var input CreateTodoInput
+		var input createTodoInput
 		if err := c.ShouldBindJSON(&input); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
+			httpx.Error(c, http.StatusBadRequest, "Invalid request body")
 			return
 		}
 
 		todo, err := CreateTodo(c.Request.Context(), pool, input.Title, input.Completed, userID)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": err.Error(),
-			})
+			httpx.InternalError(c, err)
 			return
 		}
 
@@ -56,9 +64,7 @@ func GetAllTodosHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 		todos, err := GetAllTodos(c.Request.Context(), pool, userID)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": err.Error(),
-			})
+			httpx.InternalError(c, err)
 			return
 		}
 
@@ -73,26 +79,19 @@ func GetTodoByIDHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		idStr := c.Param("id")
-		id, err := strconv.Atoi(idStr)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "Invalid Todo ID",
-			})
+		id, ok := todoID(c)
+		if !ok {
 			return
 		}
 
 		todo, err := GetTodoByID(c.Request.Context(), pool, id, userID)
 		if err != nil {
 			if errors.Is(err, ErrTodoNotFound) {
-				c.JSON(http.StatusNotFound, gin.H{
-					"error": "Todo not found",
-				})
+				httpx.Error(c, http.StatusNotFound, "Todo not found")
 				return
 			}
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": err.Error(),
-			})
+
+			httpx.InternalError(c, err)
 			return
 		}
 
@@ -107,60 +106,30 @@ func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		idStr := c.Param("id")
-		id, err := strconv.Atoi(idStr)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "Invalid Todo ID",
-			})
+		id, ok := todoID(c)
+		if !ok {
 			return
 		}
 
-		var input UpdateTodoInput
+		var input updateTodoInput
 		if err := c.ShouldBindJSON(&input); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
+			httpx.Error(c, http.StatusBadRequest, "Invalid request body")
 			return
 		}
 
 		if input.Title == nil && input.Completed == nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "At least one field must be provided",
-			})
+			httpx.Error(c, http.StatusBadRequest, "At least one field must be provided")
 			return
 		}
 
-		existingTodo, err := GetTodoByID(c.Request.Context(), pool, id, userID)
+		todo, err := UpdateTodo(c.Request.Context(), pool, id, input.Title, input.Completed, userID)
 		if err != nil {
 			if errors.Is(err, ErrTodoNotFound) {
-				c.JSON(http.StatusNotFound, gin.H{
-					"error": "Todo not found",
-				})
+				httpx.Error(c, http.StatusNotFound, "Todo not found")
 				return
 			}
 
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-
-		title := existingTodo.Title
-		if input.Title != nil {
-			title = *input.Title
-		}
-
-		completed := existingTodo.Completed
-		if input.Completed != nil {
-			completed = *input.Completed
-		}
-
-		todo, err := UpdateTodo(c.Request.Context(), pool, id, title, completed, userID)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": err.Error(),
-			})
+			httpx.InternalError(c, err)
 			return
 		}
 
@@ -175,31 +144,21 @@ func DeleteTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		idStr := c.Param("id")
-		id, err := strconv.Atoi(idStr)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "Invalid Todo ID",
-			})
+		id, ok := todoID(c)
+		if !ok {
 			return
 		}
 
 		if err := DeleteTodo(c.Request.Context(), pool, id, userID); err != nil {
 			if errors.Is(err, ErrTodoNotFound) {
-				c.JSON(http.StatusNotFound, gin.H{
-					"error": "Todo not found",
-				})
+				httpx.Error(c, http.StatusNotFound, "Todo not found")
 				return
 			}
 
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": err.Error(),
-			})
+			httpx.InternalError(c, err)
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{
-			"message": "Todo deleted successfully!",
-		})
+		c.Status(http.StatusNoContent)
 	}
 }

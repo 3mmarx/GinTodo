@@ -112,13 +112,17 @@ func GetTodoByID(ctx context.Context, pool *pgxpool.Pool, id int, userID string)
 	return &todo, nil
 }
 
-func UpdateTodo(ctx context.Context, pool *pgxpool.Pool, id int, title string, completed bool, userID string) (*Todo, error) {
+// UpdateTodo applies the provided fields and leaves the others unchanged.
+// A nil title or completed means "keep the current value".
+func UpdateTodo(ctx context.Context, pool *pgxpool.Pool, id int, title *string, completed *bool, userID string) (*Todo, error) {
 	ctx, cancel := context.WithTimeout(ctx, database.QueryTimeout)
 	defer cancel()
 
 	query := `
 		UPDATE todos
-		SET title = $1, completed = $2, updated_at = CURRENT_TIMESTAMP
+		SET title       = COALESCE($1, title),
+			completed   = COALESCE($2, completed),
+			updated_at  = CURRENT_TIMESTAMP
 		WHERE id = $3 AND user_id = $4
 		RETURNING id, title, completed, created_at, updated_at, user_id;
 	`
