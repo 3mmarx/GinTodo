@@ -3,6 +3,7 @@ package user
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/3mmarx/GinTodo/internal/auth"
 	"github.com/3mmarx/GinTodo/internal/config"
@@ -38,6 +39,12 @@ type loginResponse struct {
 	Token string `json:"token"`
 }
 
+// normalizeEmail makes emails case-insensitive so that one address
+// can't be registered twice under different casing.
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
+}
+
 // Register handles POST /auth/register.
 func (a *API) Register(c *gin.Context) {
 	var req registerRequest
@@ -53,7 +60,7 @@ func (a *API) Register(c *gin.Context) {
 	}
 
 	user := &User{
-		Email:    req.Email,
+		Email:    normalizeEmail(req.Email),
 		Password: string(hashedPassword),
 	}
 
@@ -80,7 +87,7 @@ func (a *API) Login(c *gin.Context) {
 		return
 	}
 
-	user, err := GetUserByEmail(c.Request.Context(), a.pool, req.Email)
+	user, err := GetUserByEmail(c.Request.Context(), a.pool, normalizeEmail(req.Email))
 	if err != nil {
 		if errors.Is(err, ErrUserNotFound) {
 			httpx.Error(c, http.StatusUnauthorized, "Invalid email or password")
