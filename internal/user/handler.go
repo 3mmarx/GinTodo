@@ -3,12 +3,11 @@ package user
 import (
 	"errors"
 	"net/http"
-	"time"
 
+	"github.com/3mmarx/GinTodo/internal/auth"
 	"github.com/3mmarx/GinTodo/internal/config"
 	"github.com/3mmarx/GinTodo/internal/httpx"
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
@@ -87,15 +86,7 @@ func LoginHandler(pool *pgxpool.Pool, cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
-		claims := jwt.MapClaims{
-			"user_id": user.ID,
-			"email":   user.Email,
-			"exp":     time.Now().Add(24 * time.Hour).Unix(),
-		}
-
-		token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-
-		tokenString, err := token.SignedString([]byte(cfg.JWTSecret))
+		tokenString, err := auth.NewToken(cfg, user.ID, user.Email)
 		if err != nil {
 			httpx.InternalError(c, err)
 			return
