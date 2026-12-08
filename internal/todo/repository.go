@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/3mmarx/GinTodo/internal/database"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -102,6 +103,9 @@ func GetTodoByID(ctx context.Context, pool *pgxpool.Pool, id int, userID string)
 		&todo.UserID,
 	)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrTodoNotFound
+		}
 		return nil, err
 	}
 
@@ -129,6 +133,9 @@ func UpdateTodo(ctx context.Context, pool *pgxpool.Pool, id int, title string, c
 		&todo.UserID,
 	)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrTodoNotFound
+		}
 		return nil, err
 	}
 

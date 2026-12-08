@@ -7,7 +7,6 @@ import (
 
 	"github.com/3mmarx/GinTodo/internal/auth"
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -85,7 +84,7 @@ func GetTodoByIDHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 		todo, err := GetTodoByID(c.Request.Context(), pool, id, userID)
 		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
+			if errors.Is(err, ErrTodoNotFound) {
 				c.JSON(http.StatusNotFound, gin.H{
 					"error": "Todo not found",
 				})
@@ -134,7 +133,7 @@ func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 		existingTodo, err := GetTodoByID(c.Request.Context(), pool, id, userID)
 		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
+			if errors.Is(err, ErrTodoNotFound) {
 				c.JSON(http.StatusNotFound, gin.H{
 					"error": "Todo not found",
 				})
