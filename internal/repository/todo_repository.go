@@ -2,12 +2,15 @@ package repository
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"time"
 
 	"github.com/3mmarx/GinTodo/internal/models"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// ErrTodoNotFound is returned when no todo matches the requested id and owner.
+var ErrTodoNotFound = errors.New("todo not found")
 
 func CreateTodo(pool *pgxpool.Pool, title string, completed bool, userID string) (*models.Todo, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -148,7 +151,7 @@ func DeleteTodo(pool *pgxpool.Pool, id int, userID string) error {
 	}
 
 	if ct.RowsAffected() == 0 {
-		return fmt.Errorf("todo with id %d was not found", id)
+		return ErrTodoNotFound
 	}
 
 	return nil

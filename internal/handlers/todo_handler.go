@@ -204,10 +204,11 @@ func DeleteTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 		}
 
 		if err := repository.DeleteTodo(pool, id, userID); err != nil {
-			if err.Error() == "todo with id"+idStr+" not found" {
+			if errors.Is(err, repository.ErrTodoNotFound) {
 				c.JSON(http.StatusNotFound, gin.H{
 					"error": "Todo not found",
 				})
+				return
 			}
 
 			c.JSON(http.StatusInternalServerError, gin.H{
