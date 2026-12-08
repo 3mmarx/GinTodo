@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"log"
+	"time"
 
 	"github.com/3mmarx/GinTodo/internal/config"
 	"github.com/3mmarx/GinTodo/internal/database"
@@ -16,7 +18,9 @@ func main() {
 		log.Fatal("Failed to load configuration:", err)
 	}
 
-	pool, err := database.Connect(cfg.DatabaseURL)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	pool, err := database.Connect(ctx, cfg.DatabaseURL)
+	cancel()
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}

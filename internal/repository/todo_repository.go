@@ -12,8 +12,11 @@ import (
 // ErrTodoNotFound is returned when no todo matches the requested id and owner.
 var ErrTodoNotFound = errors.New("todo not found")
 
-func CreateTodo(pool *pgxpool.Pool, title string, completed bool, userID string) (*models.Todo, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+// queryTimeout bounds each database call made by this package.
+const queryTimeout = 5 * time.Second
+
+func CreateTodo(ctx context.Context, pool *pgxpool.Pool, title string, completed bool, userID string) (*models.Todo, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
 	query := `
@@ -39,8 +42,8 @@ func CreateTodo(pool *pgxpool.Pool, title string, completed bool, userID string)
 	return &todo, nil
 }
 
-func GetAllTodos(pool *pgxpool.Pool, userID string) ([]models.Todo, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func GetAllTodos(ctx context.Context, pool *pgxpool.Pool, userID string) ([]models.Todo, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
 	query := `
@@ -83,8 +86,8 @@ func GetAllTodos(pool *pgxpool.Pool, userID string) ([]models.Todo, error) {
 	return todos, nil
 }
 
-func GetTodoByID(pool *pgxpool.Pool, id int, userID string) (*models.Todo, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func GetTodoByID(ctx context.Context, pool *pgxpool.Pool, id int, userID string) (*models.Todo, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
 	query := `
@@ -109,8 +112,8 @@ func GetTodoByID(pool *pgxpool.Pool, id int, userID string) (*models.Todo, error
 	return &todo, nil
 }
 
-func UpdateTodo(pool *pgxpool.Pool, id int, title string, completed bool, userID string) (*models.Todo, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func UpdateTodo(ctx context.Context, pool *pgxpool.Pool, id int, title string, completed bool, userID string) (*models.Todo, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
 	query := `
@@ -136,8 +139,8 @@ func UpdateTodo(pool *pgxpool.Pool, id int, title string, completed bool, userID
 	return &todo, nil
 }
 
-func DeleteTodo(pool *pgxpool.Pool, id int, userID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func DeleteTodo(ctx context.Context, pool *pgxpool.Pool, id int, userID string) error {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
 	query := `

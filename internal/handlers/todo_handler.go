@@ -54,7 +54,7 @@ func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		todo, err := repository.CreateTodo(pool, input.Title, input.Completed, userID)
+		todo, err := repository.CreateTodo(c.Request.Context(), pool, input.Title, input.Completed, userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error": err.Error(),
@@ -73,7 +73,7 @@ func GetAllTodosHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		todos, err := repository.GetAllTodos(pool, userID)
+		todos, err := repository.GetAllTodos(c.Request.Context(), pool, userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error": err.Error(),
@@ -101,7 +101,7 @@ func GetTodoByIDHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		todo, err := repository.GetTodoByID(pool, id, userID)
+		todo, err := repository.GetTodoByID(c.Request.Context(), pool, id, userID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				c.JSON(http.StatusNotFound, gin.H{
@@ -150,7 +150,7 @@ func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		existingTodo, err := repository.GetTodoByID(pool, id, userID)
+		existingTodo, err := repository.GetTodoByID(c.Request.Context(), pool, id, userID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				c.JSON(http.StatusNotFound, gin.H{
@@ -175,7 +175,7 @@ func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			completed = *input.Completed
 		}
 
-		todo, err := repository.UpdateTodo(pool, id, title, completed, userID)
+		todo, err := repository.UpdateTodo(c.Request.Context(), pool, id, title, completed, userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error": err.Error(),
@@ -203,7 +203,7 @@ func DeleteTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		if err := repository.DeleteTodo(pool, id, userID); err != nil {
+		if err := repository.DeleteTodo(c.Request.Context(), pool, id, userID); err != nil {
 			if errors.Is(err, repository.ErrTodoNotFound) {
 				c.JSON(http.StatusNotFound, gin.H{
 					"error": "Todo not found",

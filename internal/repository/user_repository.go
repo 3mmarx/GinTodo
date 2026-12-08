@@ -2,14 +2,13 @@ package repository
 
 import (
 	"context"
-	"time"
 
 	"github.com/3mmarx/GinTodo/internal/models"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func CreateUser(pool *pgxpool.Pool, user *models.User) (*models.User, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func CreateUser(ctx context.Context, pool *pgxpool.Pool, user *models.User) (*models.User, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
 	query := `
@@ -31,8 +30,8 @@ func CreateUser(pool *pgxpool.Pool, user *models.User) (*models.User, error) {
 	return user, nil
 }
 
-func GetUserByID(pool *pgxpool.Pool, id string) (*models.User, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func GetUserByID(ctx context.Context, pool *pgxpool.Pool, id string) (*models.User, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
 	query := `
@@ -53,8 +52,8 @@ func GetUserByID(pool *pgxpool.Pool, id string) (*models.User, error) {
 	return &user, nil
 }
 
-func GetUserByEmail(pool *pgxpool.Pool, email string) (*models.User, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func GetUserByEmail(ctx context.Context, pool *pgxpool.Pool, email string) (*models.User, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
 	query := `
