@@ -3,9 +3,13 @@ package database
 import (
 	"context"
 	"log"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// QueryTimeout bounds each database query made by a repository.
+const QueryTimeout = 5 * time.Second
 
 func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)

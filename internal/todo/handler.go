@@ -1,11 +1,11 @@
-package handlers
+package todo
 
 import (
 	"errors"
 	"net/http"
 	"strconv"
 
-	"github.com/3mmarx/GinTodo/internal/repository"
+	"github.com/3mmarx/GinTodo/internal/auth"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,27 +21,9 @@ type UpdateTodoInput struct {
 	Completed *bool   `json:"completed"`
 }
 
-// getUserID returns the authenticated user's ID set by AuthMiddleware.
-// It writes a 401 response and returns false when the middleware did not run.
-func getUserID(c *gin.Context) (string, bool) {
-	userID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Authentication required"})
-		return "", false
-	}
-
-	id, ok := userID.(string)
-	if !ok || id == "" {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Authentication required"})
-		return "", false
-	}
-
-	return id, true
-}
-
 func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userID, ok := getUserID(c)
+		userID, ok := auth.UserID(c)
 		if !ok {
 			return
 		}
@@ -54,7 +36,7 @@ func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		todo, err := repository.CreateTodo(c.Request.Context(), pool, input.Title, input.Completed, userID)
+		todo, err := CreateTodo(c.Request.Context(), pool, input.Title, input.Completed, userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error": err.Error(),
@@ -68,12 +50,12 @@ func CreateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 func GetAllTodosHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userID, ok := getUserID(c)
+		userID, ok := auth.UserID(c)
 		if !ok {
 			return
 		}
 
-		todos, err := repository.GetAllTodos(c.Request.Context(), pool, userID)
+		todos, err := GetAllTodos(c.Request.Context(), pool, userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error": err.Error(),
@@ -87,7 +69,7 @@ func GetAllTodosHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 func GetTodoByIDHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userID, ok := getUserID(c)
+		userID, ok := auth.UserID(c)
 		if !ok {
 			return
 		}
@@ -101,7 +83,7 @@ func GetTodoByIDHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		todo, err := repository.GetTodoByID(c.Request.Context(), pool, id, userID)
+		todo, err := GetTodoByID(c.Request.Context(), pool, id, userID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				c.JSON(http.StatusNotFound, gin.H{
@@ -121,7 +103,7 @@ func GetTodoByIDHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userID, ok := getUserID(c)
+		userID, ok := auth.UserID(c)
 		if !ok {
 			return
 		}
@@ -150,7 +132,7 @@ func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		existingTodo, err := repository.GetTodoByID(c.Request.Context(), pool, id, userID)
+		existingTodo, err := GetTodoByID(c.Request.Context(), pool, id, userID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				c.JSON(http.StatusNotFound, gin.H{
@@ -175,7 +157,7 @@ func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			completed = *input.Completed
 		}
 
-		todo, err := repository.UpdateTodo(c.Request.Context(), pool, id, title, completed, userID)
+		todo, err := UpdateTodo(c.Request.Context(), pool, id, title, completed, userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error": err.Error(),
@@ -189,7 +171,7 @@ func UpdateTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 func DeleteTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userID, ok := getUserID(c)
+		userID, ok := auth.UserID(c)
 		if !ok {
 			return
 		}
@@ -203,8 +185,8 @@ func DeleteTodoHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		if err := repository.DeleteTodo(c.Request.Context(), pool, id, userID); err != nil {
-			if errors.Is(err, repository.ErrTodoNotFound) {
+		if err := DeleteTodo(c.Request.Context(), pool, id, userID); err != nil {
+			if errors.Is(err, ErrTodoNotFound) {
 				c.JSON(http.StatusNotFound, gin.H{
 					"error": "Todo not found",
 				})

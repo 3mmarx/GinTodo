@@ -5,10 +5,11 @@ import (
 	"log"
 	"time"
 
+	"github.com/3mmarx/GinTodo/internal/auth"
 	"github.com/3mmarx/GinTodo/internal/config"
 	"github.com/3mmarx/GinTodo/internal/database"
-	"github.com/3mmarx/GinTodo/internal/handlers"
-	"github.com/3mmarx/GinTodo/internal/middlewares"
+	"github.com/3mmarx/GinTodo/internal/todo"
+	"github.com/3mmarx/GinTodo/internal/user"
 	"github.com/gin-gonic/gin"
 )
 
@@ -33,20 +34,20 @@ func main() {
 		})
 	})
 
-	auth := r.Group("/auth")
+	authRoutes := r.Group("/auth")
 	{
-		auth.POST("/register", handlers.CreateUserHandler(pool))
-		auth.POST("/login", handlers.LoginHandler(pool, cfg))
+		authRoutes.POST("/register", user.CreateUserHandler(pool))
+		authRoutes.POST("/login", user.LoginHandler(pool, cfg))
 	}
 
 	todos := r.Group("/todos")
-	todos.Use(middlewares.AuthMiddleware(cfg))
+	todos.Use(auth.AuthMiddleware(cfg))
 	{
-		todos.POST("", handlers.CreateTodoHandler(pool))
-		todos.GET("", handlers.GetAllTodosHandler(pool))
-		todos.GET("/:id", handlers.GetTodoByIDHandler(pool))
-		todos.PUT("/:id", handlers.UpdateTodoHandler(pool))
-		todos.DELETE("/:id", handlers.DeleteTodoHandler(pool))
+		todos.POST("", todo.CreateTodoHandler(pool))
+		todos.GET("", todo.GetAllTodosHandler(pool))
+		todos.GET("/:id", todo.GetTodoByIDHandler(pool))
+		todos.PUT("/:id", todo.UpdateTodoHandler(pool))
+		todos.DELETE("/:id", todo.DeleteTodoHandler(pool))
 	}
 
 	r.Run(":" + cfg.Port)

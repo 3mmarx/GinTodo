@@ -109,14 +109,16 @@ curl -X PUT http://localhost:8000/todos/1 \
 
 ## Project structure
 
+The code is organized by feature: everything for a feature lives in one package.
+
 ```text
 cmd/api/               Application entrypoint and route wiring
-internal/config/       Environment configuration
-internal/database/     PostgreSQL connection pool
-internal/handlers/     HTTP handlers (auth and todos)
-internal/middlewares/  JWT authentication middleware
-internal/models/       Domain models
-internal/repository/   SQL queries and data access
+internal/
+  auth/                JWT middleware and auth context helpers
+  user/                User model, repository and handlers (register/login)
+  todo/                Todo model, repository and handlers (CRUD)
+  config/              Environment configuration
+  database/            PostgreSQL connection pool and query timeout
 migrations/            Versioned up/down SQL migrations
 ```
 

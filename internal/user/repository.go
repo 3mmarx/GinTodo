@@ -1,14 +1,14 @@
-package repository
+package user
 
 import (
 	"context"
 
-	"github.com/3mmarx/GinTodo/internal/models"
+	"github.com/3mmarx/GinTodo/internal/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func CreateUser(ctx context.Context, pool *pgxpool.Pool, user *models.User) (*models.User, error) {
-	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+func CreateUser(ctx context.Context, pool *pgxpool.Pool, user *User) (*User, error) {
+	ctx, cancel := context.WithTimeout(ctx, database.QueryTimeout)
 	defer cancel()
 
 	query := `
@@ -30,15 +30,15 @@ func CreateUser(ctx context.Context, pool *pgxpool.Pool, user *models.User) (*mo
 	return user, nil
 }
 
-func GetUserByID(ctx context.Context, pool *pgxpool.Pool, id string) (*models.User, error) {
-	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+func GetUserByID(ctx context.Context, pool *pgxpool.Pool, id string) (*User, error) {
+	ctx, cancel := context.WithTimeout(ctx, database.QueryTimeout)
 	defer cancel()
 
 	query := `
 		SELECT id, email, created_at, updated_at FROM users WHERE id = $1;
 	`
 
-	var user models.User
+	var user User
 	err := pool.QueryRow(ctx, query, id).Scan(
 		&user.ID,
 		&user.Email,
@@ -52,15 +52,15 @@ func GetUserByID(ctx context.Context, pool *pgxpool.Pool, id string) (*models.Us
 	return &user, nil
 }
 
-func GetUserByEmail(ctx context.Context, pool *pgxpool.Pool, email string) (*models.User, error) {
-	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+func GetUserByEmail(ctx context.Context, pool *pgxpool.Pool, email string) (*User, error) {
+	ctx, cancel := context.WithTimeout(ctx, database.QueryTimeout)
 	defer cancel()
 
 	query := `
 		SELECT id, email, password, created_at, updated_at FROM users WHERE email = $1;
 	`
 
-	var user models.User
+	var user User
 	err := pool.QueryRow(ctx, query, email).Scan(
 		&user.ID,
 		&user.Email,

@@ -1,4 +1,4 @@
-package handlers
+package user
 
 import (
 	"errors"
@@ -6,8 +6,6 @@ import (
 	"time"
 
 	"github.com/3mmarx/GinTodo/internal/config"
-	"github.com/3mmarx/GinTodo/internal/models"
-	"github.com/3mmarx/GinTodo/internal/repository"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -55,12 +53,12 @@ func CreateUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-		user := &models.User{
+		user := &User{
 			Email:    req.Email,
 			Password: string(hashedPassword),
 		}
 
-		createdUser, err := repository.CreateUser(c.Request.Context(), pool, user)
+		createdUser, err := CreateUser(c.Request.Context(), pool, user)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -84,7 +82,7 @@ func LoginHandler(pool *pgxpool.Pool, cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
-		user, err := repository.GetUserByEmail(c.Request.Context(), pool, req.Email)
+		user, err := GetUserByEmail(c.Request.Context(), pool, req.Email)
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
 			return
