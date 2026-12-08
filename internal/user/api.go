@@ -61,7 +61,7 @@ func (a *API) Register(c *gin.Context) {
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			httpx.Error(c, http.StatusConflict, "Email already registered")
+			httpx.Error(c, http.StatusConflict, "Email is already registered")
 			return
 		}
 

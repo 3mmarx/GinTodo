@@ -21,5 +21,5 @@ func InternalError(c *gin.Context, err error) {
 		"error", err,
 	)
 
-	Error(c, http.StatusInternalServerError, "Something went wrong")
+	Error(c, http.StatusInternalServerError, "Internal server error")
 }

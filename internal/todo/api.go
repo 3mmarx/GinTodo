@@ -125,7 +125,7 @@ func (a *API) Update(c *gin.Context) {
 	}
 
 	if input.Title == nil && input.Completed == nil {
-		httpx.Error(c, http.StatusBadRequest, "At least one field must be provided")
+		httpx.Error(c, http.StatusBadRequest, "At least one field is required")
 		return
 	}
 
